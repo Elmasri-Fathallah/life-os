@@ -194,14 +194,20 @@ function Today({checked,toggle,habits,setHabits}){
   const [showAdd,setShowAdd]=useState(false);
   const [editing,setEditing]=useState(null);
   const [newH,setNewH]=useState({label:"",cat:"strategy",pts:5,freq:"daily"});
+  const [dragId,setDragId]=useState(null);
+  const [dragOverId,setDragOverId]=useState(null);
   const daily=habits.filter(h=>h.active&&h.freq==="daily");
   const done=daily.filter(h=>checked[h.id]).length;
   const pct=daily.length?Math.round((done/daily.length)*100):0;
   const pc=pct>=80?C.green:pct>=50?C.gold:C.red;
-  const visible=habits.filter(h=>h.active&&(filter==="all"||h.cat===filter));
+  const unfiltered=habits.filter(h=>h.active&&(filter==="all"||h.cat===filter));
+  const visible=[...unfiltered.filter(h=>!checked[h.id]),...unfiltered.filter(h=>!!checked[h.id])];
   const saveNew=()=>{if(!newH.label.trim())return;setHabits(p=>[...p,{...newH,id:"h"+Date.now(),active:true}]);setNewH({label:"",cat:"strategy",pts:5,freq:"daily"});setShowAdd(false);};
   const saveEdit=()=>{setHabits(p=>p.map(h=>h.id===editing.id?editing:h));setEditing(null);};
   const del=(id)=>setHabits(p=>p.filter(h=>h.id!==id));
+  const onDragStart=(id)=>setDragId(id);
+  const onDragOver=(e,id)=>{e.preventDefault();if(id!==dragId)setDragOverId(id);};
+  const onDragEnd=()=>{if(dragId&&dragOverId&&dragId!==dragOverId){setHabits(prev=>{const arr=[...prev];const fi=arr.findIndex(h=>h.id===dragId);const ti=arr.findIndex(h=>h.id===dragOverId);if(fi<0||ti<0)return prev;const[item]=arr.splice(fi,1);arr.splice(ti,0,item);return arr;});}setDragId(null);setDragOverId(null);};
   return(<div>
     <div style={{background:C.surface,border:`1px solid ${pc}40`,borderRadius:14,padding:18,marginBottom:16}}>
       <div style={{display:"flex",justifyContent:"space-between",alignItems:"center",marginBottom:10}}>
@@ -217,8 +223,9 @@ function Today({checked,toggle,habits,setHabits}){
       <div style={{marginLeft:"auto"}}><Btn onClick={()=>setShowAdd(true)} sm>+ Habit</Btn></div>
     </div>
     <div style={{display:"flex",flexDirection:"column",gap:6}}>
-      {visible.map(h=>{const cat=CATS[h.cat];const isDone=!!checked[h.id];return(
-        <div key={h.id} style={{display:"flex",alignItems:"center",gap:10,background:isDone?`${cat.color}0A`:C.card,border:`1px solid ${isDone?cat.color+"40":C.border}`,borderRadius:9,padding:"9px 12px",transition:"all 0.15s"}}>
+      {visible.map(h=>{const cat=CATS[h.cat];const isDone=!!checked[h.id];const isOver=dragOverId===h.id&&dragId!==h.id;return(
+        <div key={h.id} draggable onDragStart={()=>onDragStart(h.id)} onDragOver={e=>onDragOver(e,h.id)} onDragEnd={onDragEnd} style={{display:"flex",alignItems:"center",gap:10,background:isDone?`${cat.color}0A`:C.card,border:`2px solid ${isOver?cat.color:isDone?cat.color+"40":C.border}`,borderRadius:9,padding:"8px 11px",transition:"border-color 0.1s, opacity 0.15s",opacity:dragId===h.id?0.4:1,cursor:"grab"}}>
+          <span title="Drag to reorder" style={{color:C.textMuted,fontSize:15,cursor:"grab",flexShrink:0,userSelect:"none",lineHeight:1}}>⠿</span>
           <Chk done={isDone} color={cat.color} onToggle={()=>toggle(h.id)}/>
           <span style={{flex:1,fontSize:12,color:isDone?C.textDim:C.text,textDecoration:isDone?"line-through":"none",cursor:"pointer"}} onClick={()=>toggle(h.id)}>{h.label}</span>
           <div style={{display:"flex",gap:4,alignItems:"center",flexShrink:0}}>
@@ -296,6 +303,11 @@ function Strategy({initiatives,setInitiatives,habits,checked,weekChk}){
   const [editing,setEditing]=useState(null);
   const [showAdd,setShowAdd]=useState(false);
   const [newI,setNewI]=useState({title:"",cat:"strategy",status:"active",horizon:"NOW",roi:7,effort:5,risk:3,progress:0,target:"",note:""});
+  const [dragIniId,setDragIniId]=useState(null);
+  const [dragIniOver,setDragIniOver]=useState(null);
+  const onIniDragStart=(id)=>setDragIniId(id);
+  const onIniDragOver=(e,id)=>{e.preventDefault();if(id!==dragIniId)setDragIniOver(id);};
+  const onIniDragEnd=()=>{if(dragIniId&&dragIniOver&&dragIniId!==dragIniOver){setInitiatives(prev=>{const arr=[...prev];const fi=arr.findIndex(i=>i.id===dragIniId);const ti=arr.findIndex(i=>i.id===dragIniOver);if(fi<0||ti<0)return prev;if(arr[fi].horizon!==arr[ti].horizon)return prev;const[item]=arr.splice(fi,1);arr.splice(ti,0,item);return arr;});}setDragIniId(null);setDragIniOver(null);};
   const HC={NOW:C.red,SOON:C.gold,LATER:C.blue};
   const getHabitProgress=(ini)=>{
     if(!ini.linkedHabits||ini.linkedHabits.length===0)return null;
@@ -344,8 +356,10 @@ function Strategy({initiatives,setInitiatives,habits,checked,weekChk}){
             const sm=STATUS_META[ini.status];
             const cat=CATS[ini.cat]||CATS.strategy;
             const hp=getHabitProgress(ini);
-            return(<div key={ini.id} style={{background:C.card,border:`1px solid ${sm.color}30`,borderRadius:11,padding:14}}>
+            const isIniOver=dragIniOver===ini.id&&dragIniId!==ini.id;
+            return(<div key={ini.id} draggable onDragStart={()=>onIniDragStart(ini.id)} onDragOver={e=>onIniDragOver(e,ini.id)} onDragEnd={onIniDragEnd} style={{background:C.card,border:`2px solid ${isIniOver?sm.color:sm.color+"30"}`,borderRadius:11,padding:13,opacity:dragIniId===ini.id?0.4:1,cursor:"grab",transition:"border-color 0.1s, opacity 0.15s"}}>
               <div style={{display:"flex",justifyContent:"space-between",alignItems:"flex-start",marginBottom:8}}>
+                <span title="Drag to reorder" style={{color:C.textMuted,fontSize:15,cursor:"grab",flexShrink:0,userSelect:"none",marginRight:8,paddingTop:2}}>⠿</span>
                 <div style={{flex:1}}>
                   <div style={{display:"flex",gap:5,marginBottom:4,flexWrap:"wrap"}}><Tag label={sm.label} color={sm.color}/><Tag label={cat.icon+" "+cat.label} color={cat.color}/></div>
                   <div style={{fontSize:13,fontWeight:800,color:C.text,fontFamily:"Georgia,serif"}}>{ini.title}</div>
