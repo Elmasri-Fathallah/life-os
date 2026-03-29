@@ -1,0 +1,625 @@
+<!DOCTYPE html>
+<html lang="en" dir="ltr">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover"/>
+  <meta name="apple-mobile-web-app-capable" content="yes"/>
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"/>
+  <meta name="theme-color" content="#05050D"/>
+  <title>Fathallah · Life OS</title>
+  <style>
+    *{margin:0;padding:0;box-sizing:border-box;}
+    html,body{background:#05050D;min-height:100vh;overscroll-behavior:none;}
+    body{-webkit-font-smoothing:antialiased;-moz-osx-font-smoothing:grayscale;}
+    input,select,textarea,button{font-family:inherit;}
+    ::-webkit-scrollbar{width:4px;}
+    ::-webkit-scrollbar-track{background:transparent;}
+    ::-webkit-scrollbar-thumb{background:#26264A;border-radius:2px;}
+  </style>
+  <script crossorigin src="https://unpkg.com/react@18/umd/react.production.min.js"></script>
+  <script crossorigin src="https://unpkg.com/react-dom@18/umd/react-dom.production.min.js"></script>
+  <script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+</head>
+<body>
+  <div id="root"></div>
+  <script type="text/babel" data-presets="react">
+    const { useState, useEffect, useCallback } = React;
+
+const C = {
+  bg:"#05050D",surface:"#08081A",card:"#0C0C1E",border:"#14142A",
+  borderHover:"#26264A",gold:"#D4A84B",green:"#3DC47A",blue:"#4A9FD4",
+  purple:"#9A6ACA",rose:"#CA4A7A",orange:"#CA7A3A",teal:"#3ABAB4",
+  red:"#E05A4A",text:"#EDE8E0",textDim:"#7070A0",textMuted:"#303050",
+};
+const CATS = {
+  deen:    {label:"Deen",    icon:"☪️", color:C.gold},
+  family:  {label:"Family",  icon:"👨‍👩‍👧", color:C.rose},
+  strategy:{label:"Strategy",icon:"🎯", color:C.green},
+  language:{label:"Language",icon:"🗣️", color:C.blue},
+  imat:    {label:"IMAT",    icon:"🏥", color:C.purple},
+  health:  {label:"Health",  icon:"💪", color:C.teal},
+  finance: {label:"Finance", icon:"💰", color:C.orange},
+};
+const STATUS_META = {
+  critical:  {color:C.red,    label:"CRITICAL"},
+  active:    {color:C.green,  label:"ACTIVE"},
+  north_star:{color:C.gold,   label:"NORTH STAR"},
+  planned:   {color:C.blue,   label:"PLANNED"},
+  watching:  {color:C.purple, label:"WATCHING"},
+  paused:    {color:C.textDim,label:"PAUSED"},
+};
+const MAIN_TABS = [
+  {id:"dashboard",icon:"🏠",label:"Home"},
+  {id:"today",    icon:"☀️", label:"Today"},
+  {id:"week",     icon:"📅", label:"Week"},
+  {id:"strategy", icon:"🗺", label:"Strategy"},
+  {id:"deen",     icon:"☪️", label:"Deen"},
+  {id:"family",   icon:"👨‍👩‍👧",label:"Family"},
+  {id:"finance",  icon:"💰", label:"Finance"},
+  {id:"journey",  icon:"📓", label:"Journey"},
+];
+const DEFAULT_HABITS = [
+  {id:"fajr",    cat:"deen",    label:"Fajr — صلاة الفجر",              pts:10,freq:"daily", active:true},
+  {id:"dhuhr",   cat:"deen",    label:"Dhuhr — صلاة الظهر",             pts:8, freq:"daily", active:true},
+  {id:"asr",     cat:"deen",    label:"Asr — صلاة العصر",               pts:8, freq:"daily", active:true},
+  {id:"maghrib", cat:"deen",    label:"Maghrib — صلاة المغرب",          pts:8, freq:"daily", active:true},
+  {id:"isha",    cat:"deen",    label:"Isha — صلاة العشاء",             pts:8, freq:"daily", active:true},
+  {id:"adhkar_m",cat:"deen",    label:"Morning Adhkar — أذكار الصباح",  pts:5, freq:"daily", active:true},
+  {id:"adhkar_e",cat:"deen",    label:"Evening Adhkar — أذكار المساء",  pts:5, freq:"daily", active:true},
+  {id:"quran",   cat:"deen",    label:"Quran — minimum 1 page",          pts:8, freq:"daily", active:true},
+  {id:"jumua",   cat:"deen",    label:"Jumu'ah — صلاة الجمعة",         pts:15,freq:"weekly",active:true},
+  {id:"wife",    cat:"family",  label:"Quality time with wife — 30 min undivided", pts:8,freq:"daily", active:true},
+  {id:"child",   cat:"family",  label:"Engage with child — 20 min focused",        pts:8,freq:"daily", active:true},
+  {id:"fammeal", cat:"family",  label:"Shared family meal — no phones",             pts:5,freq:"daily", active:true},
+  {id:"famcall", cat:"family",  label:"Call parents in Egypt or KSA",               pts:5,freq:"weekly",active:true},
+  {id:"babyprep",cat:"family",  label:"One baby #2 prep task",                      pts:5,freq:"weekly",active:true},
+  {id:"thesis",  cat:"strategy",label:"Thesis work — 45 min focused minimum",       pts:15,freq:"daily", active:true, initiative:"master"},
+  {id:"baseera", cat:"strategy",label:"Baseera — build or plan, 30 min minimum",    pts:10,freq:"daily", active:true, initiative:"baseera"},
+  {id:"aviv",    cat:"strategy",label:"AVIV — one legal or documentation action",    pts:8, freq:"weekly",active:true, initiative:"aviv"},
+  {id:"ksanet",  cat:"strategy",label:"KSA network — 1 message or call",            pts:5, freq:"weekly",active:true, initiative:"ksa"},
+  {id:"review",  cat:"strategy",label:"Weekly strategy review (this dashboard)",    pts:10,freq:"weekly",active:true},
+  {id:"destudy", cat:"language",label:"German — 30 min structured study",           pts:8, freq:"daily", active:true, initiative:"german"},
+  {id:"delisten",cat:"language",label:"German — 20 min listening DW podcast/news",  pts:5, freq:"daily", active:true, initiative:"german"},
+  {id:"deout",   cat:"language",label:"German — write or speak 5 sentences",        pts:5, freq:"daily", active:true, initiative:"german"},
+  {id:"ardomain",cat:"language",label:"Arabic — domain article heritage/tech/data", pts:5, freq:"daily", active:true, initiative:"arabic"},
+  {id:"enwrite", cat:"language",label:"English — 1 academic paragraph thesis topic",pts:5, freq:"weekly",active:true, initiative:"english"},
+  {id:"imatbio", cat:"imat",    label:"IMAT Biology — 25 min (top priority)",       pts:8, freq:"daily", active:true, initiative:"imat"},
+  {id:"imatchem",cat:"imat",    label:"IMAT Chemistry — 15 min organic/acid-base",  pts:5, freq:"daily", active:true, initiative:"imat"},
+  {id:"imatmock",cat:"imat",    label:"IMAT past paper practice section",           pts:5, freq:"weekly",active:true, initiative:"imat"},
+  {id:"exercise",cat:"health",  label:"Exercise — 30 min minimum",                  pts:8, freq:"daily", active:true},
+  {id:"sleep",   cat:"health",  label:"Sleep by midnight — protect Fajr",           pts:5, freq:"daily", active:true},
+  {id:"nodoom",  cat:"health",  label:"No AVIV doomscrolling — act, don't spiral",  pts:5, freq:"daily", active:true},
+  {id:"finlog",  cat:"finance", label:"Log any expense above €50",                  pts:3, freq:"daily", active:true},
+  {id:"finreview",cat:"finance",label:"Weekly financial snapshot — runway check",   pts:8, freq:"weekly",active:true},
+  {id:"mrrupdate",cat:"finance",label:"Update Baseera MRR and pipeline",            pts:5, freq:"weekly",active:true},
+];
+const DEFAULT_INITIATIVES = [
+  {id:"master",  title:"TU Berlin GIS Thesis",           cat:"strategy",status:"critical",   horizon:"NOW", roi:10,effort:3, risk:2, progress:10,target:"Defend Q4 2026",          note:"Email supervisor this week. One thesis unlocks everything downstream.", linkedHabits:["thesis"]},
+  {id:"aviv",    title:"AVIV Severance",                  cat:"finance", status:"critical",   horizon:"NOW", roi:9, effort:4, risk:4, progress:30,target:"Resolved Q3 2026",         note:"Evidence memo → legal consult → negotiate from strength.", linkedHabits:["aviv"]},
+  {id:"german",  title:"German B1 → C1",                 cat:"language",status:"active",     horizon:"NOW", roi:8, effort:4, risk:1, progress:20,target:"B2 Jul 2026 · C1 mid-2027", note:"3 daily habits feed this: study + listen + speak. B2 exam July 2026. C1 unlocks medical practice + senior German roles.", linkedHabits:["destudy","delisten","deout"]},
+  {id:"arabic",  title:"Arabic — Domain Specialization",  cat:"language",status:"active",     horizon:"NOW", roi:8, effort:2, risk:1, progress:40,target:"Heritage vocab Q3 2026",    note:"Native but needs specialization: heritage terms, data governance, construction in Arabic. Essential for Gulf trust and Baseera.", linkedHabits:["ardomain"]},
+  {id:"english", title:"English — Academic Register",     cat:"language",status:"active",     horizon:"NOW", roi:6, effort:2, risk:1, progress:60,target:"PhD-ready writing 2027",    note:"Fluent but needs academic register for PhD papers, UNESCO proposals, and international conferences.", linkedHabits:["enwrite"]},
+  {id:"baseera", title:"Baseera Platform",                cat:"strategy",status:"active",     horizon:"NOW", roi:9, effort:6, risk:5, progress:15,target:"MVP Q3 2026",               note:"Engage sister as KSA sales partner. MVP = 5 features, 10 beta users.", linkedHabits:["baseera"]},
+  {id:"imat",    title:"IMAT Preparation",                cat:"imat",    status:"active",     horizon:"NOW", roi:7, effort:5, risk:3, progress:5, target:"Attempt Sep 2027",           note:"45 min/day hard cap. Biology 25 min. Chemistry 15 min. EU quota = ~55+ score target.", linkedHabits:["imatbio","imatchem","imatmock"]},
+  {id:"heritage",title:"Heritage GIS Niche",              cat:"strategy",status:"north_star", horizon:"SOON",roi:10,effort:7, risk:3, progress:5, target:"Position by 2027",           note:"GIS + Arabic + German PhD + Engineering. The moat. Everything feeds this."},
+  {id:"ksa",     title:"KSA Return",                      cat:"strategy",status:"planned",    horizon:"SOON",roi:8, effort:5, risk:4, progress:0, target:"Move Q1 2027",               note:"Job search from Berlin Q4 2026. SAR 25k+ minimum. On-ground for Baseera.", linkedHabits:["ksanet"]},
+  {id:"phd",     title:"PhD — BTU Cottbus Heritage",      cat:"strategy",status:"planned",    horizon:"SOON",roi:7, effort:8, risk:3, progress:0, target:"Apply Q2 2027",              note:"After thesis done. Find supervisor with Gulf heritage focus."},
+  {id:"italian", title:"Italian — Conditional",           cat:"language",status:"watching",   horizon:"LATER",roi:5,effort:5, risk:1, progress:0, target:"Only if Italy medicine confirmed", note:"ZERO minutes until Italy medicine confirmed. Every minute here costs German progress. Trigger: Italy path decided 2027."},
+  {id:"medicine",title:"Medicine (Italy — IMAT)",         cat:"imat",    status:"watching",   horizon:"LATER",roi:6,effort:10,risk:6, progress:0, target:"Decide 2027",               note:"EU quota. Plan C. Only if Heritage path stalls. Revisit 2027."},
+  {id:"indonesia",title:"Indonesia Business",             cat:"strategy",status:"watching",   horizon:"LATER",roi:4,effort:7, risk:7, progress:0, target:"Review 2028",               note:"Keep PR active. No energy now. Needs knowledge-based idea."},
+];
+const DEFAULT_FIN = {savings:28000,monthly_burn:3200,runway_months:9,aviv_expected:25000,baseera_mrr:0,ksa_target:6500,emergency_target:20000,notes:""};
+const stGet=async(k,fb)=>{try{const v=localStorage.getItem(k);return v!=null?JSON.parse(v):fb;}catch{return fb;}};
+const stSet=async(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v));}catch{}};
+const localDateStr=(d=new Date())=>{const y=d.getFullYear(),m=String(d.getMonth()+1).padStart(2,"0"),day=String(d.getDate()).padStart(2,"0");return`${y}-${m}-${day}`;};
+const todayKey=()=>"d_"+localDateStr();
+const weekKey=()=>{const d=new Date(),mon=new Date(d);mon.setDate(d.getDate()-((d.getDay()+6)%7));return"w_"+localDateStr(mon);};
+const Tag=({label,color,size=10})=>(<span style={{fontSize:size,fontWeight:700,letterSpacing:"0.07em",color,background:`${color}18`,padding:"2px 8px",borderRadius:4,border:`1px solid ${color}25`,whiteSpace:"nowrap"}}>{label}</span>);
+const Bar=({value,max=100,color,h=4})=>(<div style={{flex:1,height:h,background:C.border,borderRadius:2,overflow:"hidden"}}><div style={{height:"100%",width:`${Math.min((value/max)*100,100)}%`,background:color,borderRadius:2,transition:"width 0.4s ease"}}/></div>);
+const Btn=({onClick,children,color=C.gold,outline=false,sm=false})=>(<button onClick={onClick} style={{background:outline?"transparent":color,border:`1px solid ${color}`,borderRadius:8,padding:sm?"5px 12px":"9px 18px",color:outline?color:"#000",fontWeight:700,fontSize:12,cursor:"pointer"}}>{children}</button>);
+const Chk=({done,color,onToggle,size=20})=>(<div onClick={onToggle} style={{width:size,height:size,borderRadius:6,border:`2px solid ${done?color:C.borderHover}`,background:done?color:"transparent",flexShrink:0,display:"flex",alignItems:"center",justifyContent:"center",cursor:"pointer",transition:"all 0.15s"}}>{done&&<span style={{fontSize:size*0.55,color:color===C.gold?"#000":"#fff",fontWeight:900}}>✓</span>}</div>);
+const Inp=({value,onChange,placeholder,type="text"})=>(<input type={type} value={value} onChange={e=>onChange(e.target.value)} placeholder={placeholder} style={{width:"100%",background:C.card,border:`1px solid ${C.border}`,borderRadius:8,padding:"9px 12px",color:C.text,fontSize:12,outline:"none",boxSizing:"border-box"}}/>);
+const Sel=({value,onChange,options})=>(<select value={value} onChange={e=>onChange(e.target.value)} style={{width:"100%",background:C.card,border:`1px solid ${C.border}`,borderRadius:8,padding:"9px 12px",color:C.text,fontSize:12,outline:"none"}}>{options.map(o=><option key={o.v} value={o.v}>{o.l}</option>)}</select>);
+const Modal=({title,onClose,children})=>(<div style={{position:"fixed",inset:0,background:"rgba(0,0,0,0.88)",zIndex:200,display:"flex",alignItems:"center",justifyContent:"center",padding:16}}><div style={{background:C.surface,border:`1px solid ${C.borderHover}`,borderRadius:16,padding:22,width:"100%",maxWidth:460,maxHeight:"85vh",overflowY:"auto"}}><div style={{display:"flex",justifyContent:"space-between",alignItems:"center",marginBottom:16}}><span style={{fontSize:15,fontWeight:800,color:C.text,fontFamily:"Georgia,serif"}}>{title}</span><button onClick={onClose} style={{background:"none",border:"none",color:C.textDim,fontSize:20,cursor:"pointer"}}>✕</button></div>{children}</div></div>);
+function Dashboard({checked,weekChk,habits,initiatives,fin,journal,setTab}){
+  const daily=habits.filter(h=>h.active&&h.freq==="daily");
+  const done=daily.filter(h=>checked[h.id]).length;
+  const pct=daily.length?Math.round((done/daily.length)*100):0;
+  const pc=pct>=80?C.green:pct>=50?C.gold:C.red;
+  const prayers=["fajr","dhuhr","asr","maghrib","isha"];
+  const pdone=prayers.filter(id=>checked[id]).length;
+  const rc=fin.runway_months>=12?C.green:fin.runway_months>=6?C.gold:C.red;
+  const h=new Date().getHours();
+  const greeting=h<12?"صباح الخير · Good Morning":h<17?"مساء الخير · Good Afternoon":"مساء النور · Good Evening";
+  const active=initiatives.filter(i=>i.status==="critical"||i.status==="active"||i.status==="north_star").slice(0,5);
+  return(<div>
+    <div style={{background:"linear-gradient(135deg,#12100A,#080818,#0A0E12)",border:`1px solid ${C.gold}40`,borderRadius:16,padding:22,marginBottom:16}}>
+      <div style={{fontSize:9,color:C.gold,fontWeight:700,letterSpacing:"0.18em",marginBottom:4}}>{new Date().toLocaleDateString("en-GB",{weekday:"long",day:"numeric",month:"long",year:"numeric"}).toUpperCase()}</div>
+      <div style={{fontSize:20,fontWeight:900,color:C.text,fontFamily:"Georgia,serif",marginBottom:2}}>{greeting} · يا فتح الله</div>
+      <div style={{fontSize:11,color:C.textDim,marginBottom:16}}>Your one place. Your whole life. بارك الله فيك</div>
+      <div style={{display:"flex",gap:10,alignItems:"center"}}>
+        <div style={{background:`${pc}15`,border:`1px solid ${pc}`,borderRadius:12,padding:"12px 16px",textAlign:"center",minWidth:76}}>
+          <div style={{fontSize:26,fontWeight:900,color:pc,fontFamily:"Georgia,serif",lineHeight:1}}>{pct}%</div>
+          <div style={{fontSize:9,color:C.textMuted,marginTop:2}}>today</div>
+        </div>
+        <div style={{flex:1}}>
+          <div style={{fontSize:9,color:C.textMuted,marginBottom:5}}>PRAYERS {pdone}/5</div>
+          <div style={{display:"flex",gap:4,marginBottom:4}}>{prayers.map(p=><div key={p} style={{flex:1,height:6,borderRadius:3,background:checked[p]?C.gold:C.border,transition:"background 0.3s"}}/>)}</div>
+          <div style={{display:"flex",gap:4}}>{["F","D","A","M","I"].map((l,i)=><div key={i} style={{flex:1,textAlign:"center",fontSize:9,color:checked[prayers[i]]?C.gold:C.textMuted,fontWeight:700}}>{l}</div>)}</div>
+        </div>
+        <div style={{background:`${rc}15`,border:`1px solid ${rc}`,borderRadius:12,padding:"12px 12px",textAlign:"center"}}>
+          <div style={{fontSize:20,fontWeight:900,color:rc,fontFamily:"Georgia,serif",lineHeight:1}}>{fin.runway_months}mo</div>
+          <div style={{fontSize:9,color:C.textMuted,marginTop:2}}>runway</div>
+        </div>
+      </div>
+    </div>
+    <div style={{display:"grid",gridTemplateColumns:"1fr 1fr",gap:7,marginBottom:16}}>
+      {Object.entries(CATS).map(([k,cat])=>{
+        const ch=habits.filter(h=>h.active&&h.freq==="daily"&&h.cat===k);
+        const d=ch.filter(h=>checked[h.id]).length;
+        const p=ch.length?Math.round((d/ch.length)*100):0;
+        return(<div key={k} onClick={()=>setTab(["deen","family","finance"].includes(k)?k:"today")} style={{background:C.card,border:`1px solid ${p===100?cat.color:C.border}`,borderRadius:10,padding:"9px 12px",cursor:"pointer"}}>
+          <div style={{display:"flex",justifyContent:"space-between",marginBottom:5}}>
+            <span style={{fontSize:12,fontWeight:700,color:cat.color}}>{cat.icon} {cat.label}</span>
+            <span style={{fontSize:10,fontWeight:700,color:p===100?cat.color:C.textDim}}>{d}/{ch.length}</span>
+          </div>
+          <Bar value={p} max={100} color={cat.color} h={3}/>
+        </div>);
+      })}
+    </div>
+    <div style={{marginBottom:16}}>
+      <div style={{fontSize:10,fontWeight:700,color:C.textMuted,letterSpacing:"0.12em",marginBottom:10}}>ACTIVE INITIATIVES</div>
+      <div style={{display:"flex",flexDirection:"column",gap:7}}>
+        {active.map(ini=>{const sm=STATUS_META[ini.status];return(<div key={ini.id} onClick={()=>setTab("strategy")} style={{background:C.card,border:`1px solid ${sm.color}25`,borderRadius:10,padding:"11px 14px",cursor:"pointer"}}>
+          <div style={{display:"flex",justifyContent:"space-between",alignItems:"center",marginBottom:6}}><span style={{fontSize:12,fontWeight:700,color:C.text}}>{ini.title}</span><Tag label={sm.label} color={sm.color}/></div>
+          <div style={{display:"flex",gap:8,alignItems:"center"}}><Bar value={ini.progress} max={100} color={sm.color} h={4}/><span style={{fontSize:10,color:sm.color,fontWeight:700,flexShrink:0}}>{ini.progress}%</span></div>
+          {ini.target&&<div style={{fontSize:10,color:C.textMuted,marginTop:4}}>→ {ini.target}</div>}
+        </div>);})}
+      </div>
+    </div>
+    <div style={{background:C.surface,border:`1px solid ${C.border}`,borderRadius:12,padding:14}}>
+      <div style={{fontSize:10,fontWeight:700,color:C.textMuted,letterSpacing:"0.12em",marginBottom:10}}>NAVIGATE</div>
+      <div style={{display:"grid",gridTemplateColumns:"repeat(4,1fr)",gap:7}}>
+        {[{l:"Today",i:"☀️",t:"today"},{l:"Strategy",i:"🗺",t:"strategy"},{l:"Journal",i:"📓",t:"journey"},{l:"Finance",i:"💰",t:"finance"}].map(a=>(
+          <button key={a.t} onClick={()=>setTab(a.t)} style={{background:C.card,border:`1px solid ${C.border}`,borderRadius:9,padding:"12px 6px",cursor:"pointer",textAlign:"center"}}>
+            <div style={{fontSize:20,marginBottom:4}}>{a.i}</div>
+            <div style={{fontSize:10,color:C.textDim,fontWeight:600}}>{a.l}</div>
+          </button>
+        ))}
+      </div>
+    </div>
+  </div>);}
+function Today({checked,toggle,habits,setHabits}){
+  const [filter,setFilter]=useState("all");
+  const [showAdd,setShowAdd]=useState(false);
+  const [editing,setEditing]=useState(null);
+  const [newH,setNewH]=useState({label:"",cat:"strategy",pts:5,freq:"daily"});
+  const daily=habits.filter(h=>h.active&&h.freq==="daily");
+  const done=daily.filter(h=>checked[h.id]).length;
+  const pct=daily.length?Math.round((done/daily.length)*100):0;
+  const pc=pct>=80?C.green:pct>=50?C.gold:C.red;
+  const visible=habits.filter(h=>h.active&&(filter==="all"||h.cat===filter));
+  const saveNew=()=>{if(!newH.label.trim())return;setHabits(p=>[...p,{...newH,id:"h"+Date.now(),active:true}]);setNewH({label:"",cat:"strategy",pts:5,freq:"daily"});setShowAdd(false);};
+  const saveEdit=()=>{setHabits(p=>p.map(h=>h.id===editing.id?editing:h));setEditing(null);};
+  const del=(id)=>setHabits(p=>p.filter(h=>h.id!==id));
+  return(<div>
+    <div style={{background:C.surface,border:`1px solid ${pc}40`,borderRadius:14,padding:18,marginBottom:16}}>
+      <div style={{display:"flex",justifyContent:"space-between",alignItems:"center",marginBottom:10}}>
+        <div><div style={{fontSize:9,color:C.textMuted,letterSpacing:"0.12em",marginBottom:2}}>{new Date().toLocaleDateString("en-GB",{weekday:"long",day:"numeric",month:"short"})}</div>
+        <div style={{fontSize:18,fontWeight:900,color:C.text,fontFamily:"Georgia,serif"}}>{done}/{daily.length} daily habits</div></div>
+        <div style={{fontSize:30,fontWeight:900,color:pc,fontFamily:"Georgia,serif"}}>{pct}%</div>
+      </div>
+      <Bar value={pct} max={100} color={pc} h={6}/>
+    </div>
+    <div style={{display:"flex",gap:5,marginBottom:14,flexWrap:"wrap",alignItems:"center"}}>
+      <button onClick={()=>setFilter("all")} style={{background:filter==="all"?C.gold:C.card,border:`1px solid ${filter==="all"?C.gold:C.border}`,borderRadius:6,padding:"4px 10px",color:filter==="all"?"#000":C.textDim,fontSize:11,fontWeight:700,cursor:"pointer"}}>All</button>
+      {Object.entries(CATS).map(([k,cat])=>(<button key={k} onClick={()=>setFilter(k)} style={{background:filter===k?`${cat.color}20`:C.card,border:`1px solid ${filter===k?cat.color:C.border}`,borderRadius:6,padding:"4px 8px",color:filter===k?cat.color:C.textDim,fontSize:12,cursor:"pointer"}}>{cat.icon}</button>))}
+      <div style={{marginLeft:"auto"}}><Btn onClick={()=>setShowAdd(true)} sm>+ Habit</Btn></div>
+    </div>
+    <div style={{display:"flex",flexDirection:"column",gap:6}}>
+      {visible.map(h=>{const cat=CATS[h.cat];const isDone=!!checked[h.id];return(
+        <div key={h.id} style={{display:"flex",alignItems:"center",gap:10,background:isDone?`${cat.color}0A`:C.card,border:`1px solid ${isDone?cat.color+"40":C.border}`,borderRadius:9,padding:"9px 12px",transition:"all 0.15s"}}>
+          <Chk done={isDone} color={cat.color} onToggle={()=>toggle(h.id)}/>
+          <span style={{flex:1,fontSize:12,color:isDone?C.textDim:C.text,textDecoration:isDone?"line-through":"none",cursor:"pointer"}} onClick={()=>toggle(h.id)}>{h.label}</span>
+          <div style={{display:"flex",gap:4,alignItems:"center",flexShrink:0}}>
+            <span style={{fontSize:9,color:cat.color}}>{cat.icon}</span>
+            {h.freq==="weekly"&&<Tag label="wk" color={C.textMuted} size={8}/>}
+            <span style={{fontSize:10,fontWeight:700,color:isDone?cat.color:C.textMuted}}>+{h.pts}</span>
+            <button onClick={()=>setEditing({...h})} style={{background:"none",border:"none",color:C.textMuted,cursor:"pointer",fontSize:13,padding:"0 2px"}}>✏️</button>
+            <button onClick={()=>del(h.id)} style={{background:"none",border:"none",color:C.textMuted,cursor:"pointer",fontSize:13,padding:"0 2px"}}>🗑</button>
+          </div>
+        </div>);})}
+      {visible.length===0&&<div style={{color:C.textMuted,fontSize:12,textAlign:"center",padding:24}}>No habits here yet. Add one above.</div>}
+    </div>
+    {showAdd&&<Modal title="New Habit" onClose={()=>setShowAdd(false)}>
+      <div style={{display:"flex",flexDirection:"column",gap:10}}>
+        <Inp value={newH.label} onChange={v=>setNewH(p=>({...p,label:v}))} placeholder="Habit description..."/>
+        <Sel value={newH.cat} onChange={v=>setNewH(p=>({...p,cat:v}))} options={Object.entries(CATS).map(([k,c])=>({v:k,l:`${c.icon} ${c.label}`}))}/>
+        <Sel value={newH.freq} onChange={v=>setNewH(p=>({...p,freq:v}))} options={[{v:"daily",l:"Daily"},{v:"weekly",l:"Weekly"}]}/>
+        <div style={{display:"flex",gap:8,alignItems:"center"}}><span style={{fontSize:12,color:C.textDim,flexShrink:0}}>Points (1–20):</span>
+          <input type="number" min={1} max={20} value={newH.pts} onChange={e=>setNewH(p=>({...p,pts:Number(e.target.value)}))} style={{flex:1,background:C.card,border:`1px solid ${C.border}`,borderRadius:8,padding:"8px 12px",color:C.text,fontSize:12,outline:"none"}}/></div>
+        <div style={{display:"flex",gap:8,justifyContent:"flex-end"}}><Btn onClick={()=>setShowAdd(false)} outline>Cancel</Btn><Btn onClick={saveNew}>Save</Btn></div>
+      </div>
+    </Modal>}
+    {editing&&<Modal title="Edit Habit" onClose={()=>setEditing(null)}>
+      <div style={{display:"flex",flexDirection:"column",gap:10}}>
+        <Inp value={editing.label} onChange={v=>setEditing(p=>({...p,label:v}))} placeholder="Label..."/>
+        <Sel value={editing.cat} onChange={v=>setEditing(p=>({...p,cat:v}))} options={Object.entries(CATS).map(([k,c])=>({v:k,l:`${c.icon} ${c.label}`}))}/>
+        <Sel value={editing.freq} onChange={v=>setEditing(p=>({...p,freq:v}))} options={[{v:"daily",l:"Daily"},{v:"weekly",l:"Weekly"}]}/>
+        <div style={{display:"flex",gap:8,alignItems:"center"}}><span style={{fontSize:12,color:C.textDim,flexShrink:0}}>Points:</span>
+          <input type="number" min={1} max={20} value={editing.pts} onChange={e=>setEditing(p=>({...p,pts:Number(e.target.value)}))} style={{flex:1,background:C.card,border:`1px solid ${C.border}`,borderRadius:8,padding:"8px 12px",color:C.text,fontSize:12,outline:"none"}}/></div>
+        <label style={{display:"flex",gap:8,alignItems:"center",fontSize:12,color:C.textDim,cursor:"pointer"}}><input type="checkbox" checked={editing.active} onChange={e=>setEditing(p=>({...p,active:e.target.checked}))}/>Active</label>
+        <div style={{display:"flex",gap:8,justifyContent:"flex-end"}}><Btn onClick={()=>setEditing(null)} outline>Cancel</Btn><Btn onClick={saveEdit}>Save</Btn></div>
+      </div>
+    </Modal>}
+  </div>);}
+function Week({weekChk,toggleWeek,habits,checked}){
+  const all=habits.filter(h=>h.active);
+  const daily=all.filter(h=>h.freq==="daily");
+  const weekly=all.filter(h=>h.freq==="weekly");
+  const dd=daily.filter(h=>checked[h.id]).length;
+  const wd=weekly.filter(h=>weekChk[h.id]).length;
+  const pct=all.length?Math.round(((dd+wd)/all.length)*100):0;
+  const THEMES=[{d:"Sat",t:"Deep Work",i:"🎯",c:C.green},{d:"Sun",t:"Review + Plan",i:"📊",c:C.gold},{d:"Mon",t:"Strategy + Language",i:"🗺",c:C.blue},{d:"Tue",t:"Build + Study",i:"🏗️",c:C.purple},{d:"Wed",t:"Deep Work II",i:"🔬",c:C.green},{d:"Thu",t:"Network + Admin",i:"🤝",c:C.orange},{d:"Fri",t:"Jumu'ah + Family",i:"🕌",c:C.gold}];
+  const ti=(new Date().getDay()+1)%7;
+  return(<div>
+    <div style={{background:C.surface,border:`1px solid ${C.border}`,borderRadius:14,padding:18,marginBottom:16}}>
+      <div style={{display:"flex",justifyContent:"space-between",alignItems:"center",marginBottom:10}}>
+        <div><div style={{fontSize:9,color:C.textMuted,letterSpacing:"0.12em",marginBottom:2}}>THIS WEEK</div>
+        <div style={{fontSize:18,fontWeight:900,color:C.text,fontFamily:"Georgia,serif"}}>{dd+wd}/{all.length} total habits</div></div>
+        <div style={{fontSize:28,fontWeight:900,color:pct>=70?C.green:C.gold,fontFamily:"Georgia,serif"}}>{pct}%</div>
+      </div>
+      <Bar value={pct} max={100} color={pct>=70?C.green:C.gold} h={5}/>
+    </div>
+    <div style={{marginBottom:20}}>
+      <div style={{fontSize:10,fontWeight:700,color:C.textMuted,letterSpacing:"0.12em",marginBottom:10}}>DAILY RHYTHM — EACH DAY HAS A THEME</div>
+      {THEMES.map((d,i)=>{const it=i===ti;return(<div key={d.d} style={{background:it?`${d.c}10`:C.card,border:`1px solid ${it?d.c:C.border}`,borderRadius:9,padding:"9px 14px",marginBottom:6,display:"flex",alignItems:"center",gap:10}}>
+        <span style={{fontSize:11,fontWeight:900,color:it?d.c:C.textDim,minWidth:26}}>{d.d}</span>
+        <span style={{fontSize:16}}>{d.i}</span>
+        <span style={{fontSize:12,fontWeight:700,color:it?d.c:C.text,flex:1}}>{d.t}</span>
+        {it&&<Tag label="TODAY" color={d.c}/>}
+      </div>);})}
+    </div>
+    <div>
+      <div style={{fontSize:10,fontWeight:700,color:C.textMuted,letterSpacing:"0.12em",marginBottom:10}}>WEEKLY HABITS — {wd}/{weekly.length}</div>
+      <div style={{display:"flex",flexDirection:"column",gap:6}}>
+        {weekly.map(h=>{const cat=CATS[h.cat];const isDone=!!weekChk[h.id];return(
+          <div key={h.id} onClick={()=>toggleWeek(h.id)} style={{display:"flex",alignItems:"center",gap:10,background:isDone?`${cat.color}0A`:C.card,border:`1px solid ${isDone?cat.color+"40":C.border}`,borderRadius:9,padding:"9px 12px",cursor:"pointer",transition:"all 0.15s"}}>
+            <Chk done={isDone} color={cat.color} onToggle={()=>toggleWeek(h.id)} size={18}/>
+            <span style={{flex:1,fontSize:12,color:isDone?C.textDim:C.text,textDecoration:isDone?"line-through":"none"}}>{h.label}</span>
+            <span style={{fontSize:9,color:cat.color}}>{cat.icon} +{h.pts}</span>
+          </div>);})}
+      </div>
+    </div>
+  </div>);}
+function Strategy({initiatives,setInitiatives,habits,checked,weekChk}){
+  const [editing,setEditing]=useState(null);
+  const [showAdd,setShowAdd]=useState(false);
+  const [newI,setNewI]=useState({title:"",cat:"strategy",status:"active",horizon:"NOW",roi:7,effort:5,risk:3,progress:0,target:"",note:""});
+  const HC={NOW:C.red,SOON:C.gold,LATER:C.blue};
+  const getHabitProgress=(ini)=>{
+    if(!ini.linkedHabits||ini.linkedHabits.length===0)return null;
+    const linked=habits.filter(h=>ini.linkedHabits.includes(h.id)&&h.active);
+    if(linked.length===0)return null;
+    const tl=linked.filter(h=>h.freq==="daily"),wl=linked.filter(h=>h.freq==="weekly");
+    const td=tl.filter(h=>checked[h.id]).length,wd=wl.filter(h=>weekChk[h.id]).length;
+    const total=tl.length+wl.length,done=td+wd;
+    return{done,total,pct:total?Math.round((done/total)*100):0,habits:linked};
+  };
+  const upProg=(id,v)=>setInitiatives(p=>p.map(i=>i.id===id?{...i,progress:Math.max(0,Math.min(100,v))}:i));
+  const del=(id)=>setInitiatives(p=>p.filter(i=>i.id!==id));
+  const saveEdit=()=>{setInitiatives(p=>p.map(i=>i.id===editing.id?editing:i));setEditing(null);};
+  const saveNew=()=>{if(!newI.title.trim())return;setInitiatives(p=>[...p,{...newI,id:"i"+Date.now()}]);setNewI({title:"",cat:"strategy",status:"active",horizon:"NOW",roi:7,effort:5,risk:3,progress:0,target:"",note:""});setShowAdd(false);};
+  const IniFields=({obj,set})=>(<div style={{display:"flex",flexDirection:"column",gap:10}}>
+    <Inp value={obj.title} onChange={v=>set(p=>({...p,title:v}))} placeholder="Initiative title..."/>
+    <Sel value={obj.cat} onChange={v=>set(p=>({...p,cat:v}))} options={Object.entries(CATS).map(([k,c])=>({v:k,l:`${c.icon} ${c.label}`}))}/>
+    <Sel value={obj.horizon} onChange={v=>set(p=>({...p,horizon:v}))} options={["NOW","SOON","LATER"].map(h=>({v:h,l:h}))}/>
+    <Sel value={obj.status} onChange={v=>set(p=>({...p,status:v}))} options={Object.entries(STATUS_META).map(([k,s])=>({v:k,l:s.label}))}/>
+    <Inp value={obj.target||""} onChange={v=>set(p=>({...p,target:v}))} placeholder="Target / deadline..."/>
+    <Inp value={obj.note||""} onChange={v=>set(p=>({...p,note:v}))} placeholder="Key note or context..."/>
+    {[{f:"progress",l:"Progress %",mn:0,mx:100},{f:"roi",l:"ROI (1–10)",mn:1,mx:10},{f:"effort",l:"Effort (1–10)",mn:1,mx:10},{f:"risk",l:"Risk (1–10)",mn:1,mx:10}].map(f=>(
+      <div key={f.f} style={{display:"flex",gap:8,alignItems:"center"}}>
+        <span style={{fontSize:12,color:C.textDim,minWidth:110}}>{f.l}:</span>
+        <input type="number" min={f.mn} max={f.mx} value={obj[f.f]} onChange={e=>set(p=>({...p,[f.f]:Number(e.target.value)}))} style={{flex:1,background:C.card,border:`1px solid ${C.border}`,borderRadius:8,padding:"7px 10px",color:C.text,fontSize:12,outline:"none"}}/>
+      </div>))}
+  </div>);
+  return(<div>
+    <div style={{background:"linear-gradient(135deg,#12100A,#08081A,#0A120E)",border:`1px solid ${C.gold}`,borderRadius:14,padding:18,marginBottom:16}}>
+      <div style={{fontSize:9,color:C.gold,fontWeight:700,letterSpacing:"0.18em",marginBottom:4}}>⭐ NORTH STAR</div>
+      <div style={{fontSize:16,fontWeight:900,color:C.text,fontFamily:"Georgia,serif",marginBottom:6}}>Digital Heritage Intelligence for the Arab World</div>
+      <div style={{fontSize:11,color:C.textDim,lineHeight:1.7,marginBottom:10}}><span style={{color:C.gold}}>GIS + Arabic + German PhD + Engineering + Data Governance</span> · AlUla · Diriyah · NEOM · UNESCO MENA · $15B+ sector</div>
+      <div style={{background:`${C.gold}10`,borderRadius:8,padding:"8px 12px",fontSize:11,color:C.text,fontStyle:"italic"}}>"Does this move strengthen my Heritage GIS position — or distract from it?"</div>
+    </div>
+    <div style={{display:"flex",justifyContent:"flex-end",marginBottom:14}}><Btn onClick={()=>setShowAdd(true)} sm>+ Initiative</Btn></div>
+    {["NOW","SOON","LATER"].map(h=>{
+      const items=initiatives.filter(i=>i.horizon===h);
+      return(<div key={h} style={{marginBottom:22}}>
+        <div style={{display:"flex",alignItems:"center",gap:8,marginBottom:10}}>
+          <div style={{width:3,height:20,background:HC[h],borderRadius:2}}/>
+          <span style={{fontSize:13,fontWeight:900,color:HC[h],fontFamily:"Georgia,serif"}}>{h}</span>
+          <span style={{fontSize:10,color:C.textMuted}}>{h==="NOW"?"0–12 months":h==="SOON"?"1–3 years":"3+ years"}</span>
+        </div>
+        <div style={{display:"flex",flexDirection:"column",gap:8}}>
+          {items.map(ini=>{
+            const sm=STATUS_META[ini.status];
+            const cat=CATS[ini.cat]||CATS.strategy;
+            const hp=getHabitProgress(ini);
+            return(<div key={ini.id} style={{background:C.card,border:`1px solid ${sm.color}30`,borderRadius:11,padding:14}}>
+              <div style={{display:"flex",justifyContent:"space-between",alignItems:"flex-start",marginBottom:8}}>
+                <div style={{flex:1}}>
+                  <div style={{display:"flex",gap:5,marginBottom:4,flexWrap:"wrap"}}><Tag label={sm.label} color={sm.color}/><Tag label={cat.icon+" "+cat.label} color={cat.color}/></div>
+                  <div style={{fontSize:13,fontWeight:800,color:C.text,fontFamily:"Georgia,serif"}}>{ini.title}</div>
+                  {ini.target&&<div style={{fontSize:10,color:C.textMuted,marginTop:2}}>→ {ini.target}</div>}
+                </div>
+                <div style={{display:"flex",gap:4}}>
+                  <button onClick={()=>setEditing({...ini})} style={{background:"none",border:"none",color:C.textDim,cursor:"pointer",fontSize:13}}>✏️</button>
+                  <button onClick={()=>del(ini.id)} style={{background:"none",border:"none",color:C.textDim,cursor:"pointer",fontSize:13}}>🗑</button>
+                </div>
+              </div>
+              <div style={{marginBottom:8}}>
+                <div style={{fontSize:9,color:C.textMuted,letterSpacing:"0.08em",marginBottom:4}}>OVERALL PROGRESS (manual)</div>
+                <div style={{display:"flex",gap:8,alignItems:"center"}}>
+                  <Bar value={ini.progress} max={100} color={sm.color} h={5}/>
+                  <input type="number" min={0} max={100} value={ini.progress} onChange={e=>upProg(ini.id,Number(e.target.value))} style={{width:42,background:C.surface,border:`1px solid ${C.border}`,borderRadius:6,padding:"2px 5px",color:sm.color,fontSize:11,fontWeight:700,outline:"none",textAlign:"center"}}/>
+                  <span style={{fontSize:10,color:C.textMuted}}>%</span>
+                </div>
+              </div>
+              {hp&&(<div style={{background:C.surface,borderRadius:8,padding:"9px 12px",marginBottom:8,border:`1px solid ${sm.color}20`}}>
+                <div style={{fontSize:9,color:sm.color,fontWeight:700,letterSpacing:"0.08em",marginBottom:6}}>TODAY'S HABIT FEED — {hp.done}/{hp.total} done ({hp.pct}%)</div>
+                <div style={{display:"flex",flexDirection:"column",gap:4}}>
+                  {hp.habits.map(hb=>{const isDone=!!(hb.freq==="daily"?checked[hb.id]:weekChk[hb.id]);return(
+                    <div key={hb.id} style={{display:"flex",alignItems:"center",gap:8}}>
+                      <div style={{width:12,height:12,borderRadius:3,background:isDone?sm.color:C.border,flexShrink:0,display:"flex",alignItems:"center",justifyContent:"center"}}>{isDone&&<span style={{fontSize:8,color:sm.color===C.gold?"#000":"#fff",fontWeight:900}}>✓</span>}</div>
+                      <span style={{fontSize:11,color:isDone?C.text:C.textDim,flex:1}}>{hb.label}</span>
+                      <span style={{fontSize:9,color:isDone?sm.color:C.textMuted}}>+{hb.pts}pts</span>
+                    </div>);})}
+                </div>
+                <div style={{marginTop:8,height:3,background:C.border,borderRadius:2,overflow:"hidden"}}><div style={{height:"100%",width:`${hp.pct}%`,background:sm.color,borderRadius:2,transition:"width 0.4s ease"}}/></div>
+              </div>)}
+              <div style={{display:"flex",gap:10}}>
+                {[{l:"ROI",v:ini.roi,c:C.gold},{l:"Effort",v:ini.effort,c:C.blue},{l:"Risk",v:ini.risk,c:C.red}].map(m=>(<div key={m.l} style={{display:"flex",alignItems:"center",gap:4,flex:1}}><span style={{fontSize:9,color:C.textMuted}}>{m.l}</span><Bar value={m.v} max={10} color={m.c} h={3}/><span style={{fontSize:9,color:m.c,fontWeight:700}}>{m.v}</span></div>))}
+              </div>
+              {ini.note&&<div style={{fontSize:11,color:C.textDim,marginTop:8,lineHeight:1.6,background:C.surface,borderRadius:7,padding:"7px 10px"}}>{ini.note}</div>}
+            </div>);})}
+          {items.length===0&&<div style={{color:C.textMuted,fontSize:11,padding:"10px 14px",background:C.card,borderRadius:10,border:`1px dashed ${C.border}`}}>No initiatives in this horizon yet.</div>}
+        </div>
+      </div>);})}
+    {showAdd&&<Modal title="Add Initiative" onClose={()=>setShowAdd(false)}><IniFields obj={newI} set={setNewI}/><div style={{display:"flex",gap:8,justifyContent:"flex-end",marginTop:12}}><Btn onClick={()=>setShowAdd(false)} outline>Cancel</Btn><Btn onClick={saveNew}>Save</Btn></div></Modal>}
+    {editing&&<Modal title="Edit Initiative" onClose={()=>setEditing(null)}><IniFields obj={editing} set={setEditing}/><div style={{display:"flex",gap:8,justifyContent:"flex-end",marginTop:12}}><Btn onClick={()=>setEditing(null)} outline>Cancel</Btn><Btn onClick={saveEdit}>Save</Btn></div></Modal>}
+  </div>);}
+function Deen({checked,toggle,habits}){
+  const prayers=[{id:"fajr",name:"الفجر · Fajr",time:"Before sunrise",note:"The prayer that anchors the day"},{id:"dhuhr",name:"الظهر · Dhuhr",time:"Midday",note:"Break work intentionally"},{id:"asr",name:"العصر · Asr",time:"Afternoon",note:"Set an alarm — don't let it slip"},{id:"maghrib",name:"المغرب · Maghrib",time:"After sunset",note:"Pray with family when possible"},{id:"isha",name:"العشاء · Isha",time:"Night",note:"End the day clean — don't delay for screens"}];
+  const pd=prayers.filter(p=>checked[p.id]).length;
+  const other=habits.filter(h=>h.active&&h.cat==="deen"&&!prayers.map(p=>p.id).includes(h.id));
+  return(<div>
+    <div style={{background:"linear-gradient(135deg,#120E04,#08080A)",border:`1px solid ${C.gold}`,borderRadius:14,padding:20,marginBottom:16,textAlign:"center"}}>
+      <div style={{fontSize:11,color:C.gold,fontWeight:700,letterSpacing:"0.2em",marginBottom:8}}>بسم الله الرحمن الرحيم</div>
+      <div style={{fontSize:26,fontWeight:900,color:pd===5?C.green:C.gold,fontFamily:"Georgia,serif"}}>{pd}/5 صلوات</div>
+      <div style={{display:"flex",justifyContent:"center",gap:8,marginTop:10,marginBottom:6}}>
+        {prayers.map(p=><div key={p.id} onClick={()=>toggle(p.id)} style={{width:38,height:38,borderRadius:10,border:`2px solid ${checked[p.id]?C.gold:C.borderHover}`,background:checked[p.id]?C.gold:"transparent",display:"flex",alignItems:"center",justifyContent:"center",cursor:"pointer",transition:"all 0.2s"}}><span style={{fontSize:checked[p.id]?14:10,color:checked[p.id]?"#000":C.textMuted,fontWeight:900}}>{checked[p.id]?"✓":p.name.split("·")[0].trim().substring(2,3)}</span></div>)}
+      </div>
+      <div style={{fontSize:11,color:C.textDim,fontStyle:"italic"}}>{pd===5?"الحمد لله — all prayers complete ✓":"Tap each prayer as you complete it"}</div>
+    </div>
+    <div style={{marginBottom:18}}>
+      {prayers.map(p=>{const done=!!checked[p.id];return(<div key={p.id} onClick={()=>toggle(p.id)} style={{display:"flex",alignItems:"center",gap:12,background:done?`${C.gold}10`:C.card,border:`1px solid ${done?C.gold:C.border}`,borderRadius:10,padding:"11px 16px",marginBottom:7,cursor:"pointer",transition:"all 0.15s"}}>
+        <Chk done={done} color={C.gold} onToggle={()=>toggle(p.id)} size={22}/>
+        <div style={{flex:1}}><div style={{fontSize:14,fontWeight:700,color:done?C.gold:C.text}}>{p.name}</div><div style={{fontSize:10,color:C.textMuted}}>{p.time} · {p.note}</div></div>
+        <span style={{fontSize:11,fontWeight:700,color:done?C.gold:C.textMuted}}>+10</span>
+      </div>);})}
+    </div>
+    {other.length>0&&<div style={{marginBottom:18}}>
+      <div style={{fontSize:10,fontWeight:700,color:C.textMuted,letterSpacing:"0.12em",marginBottom:10}}>DAILY SPIRITUAL PRACTICES</div>
+      <div style={{display:"flex",flexDirection:"column",gap:6}}>
+        {other.map(h=>{const done=!!checked[h.id];return(<div key={h.id} onClick={()=>toggle(h.id)} style={{display:"flex",alignItems:"center",gap:10,background:done?`${C.gold}08`:C.card,border:`1px solid ${done?C.gold+"30":C.border}`,borderRadius:9,padding:"9px 12px",cursor:"pointer",transition:"all 0.15s"}}>
+          <Chk done={done} color={C.gold} onToggle={()=>toggle(h.id)} size={18}/>
+          <span style={{flex:1,fontSize:12,color:done?C.textDim:C.text,textDecoration:done?"line-through":"none"}}>{h.label}</span>
+          <span style={{fontSize:10,color:C.gold,fontWeight:700}}>+{h.pts}</span>
+        </div>);})}
+      </div>
+    </div>}
+    <div style={{display:"flex",flexDirection:"column",gap:8}}>
+      {[{ar:"إن مع العسر يسرا",en:"Verily, with hardship comes ease (94:6)",c:C.green},{ar:"واستعينوا بالصبر والصلاة",en:"Seek help through patience and prayer (2:45)",c:C.blue},{ar:"وما توفيقي إلا بالله",en:"My success is only through Allah",c:C.gold},{ar:"الصلاة عماد الدين",en:"Prayer is the pillar of the religion",c:C.rose}].map((a,i)=>(
+        <div key={i} style={{background:C.card,border:`1px solid ${a.c}20`,borderRadius:10,padding:"11px 16px",borderRight:`3px solid ${a.c}`}}>
+          <div style={{fontSize:15,color:a.c,fontFamily:"Georgia,serif",textAlign:"right",direction:"rtl",marginBottom:4}}>{a.ar}</div>
+          <div style={{fontSize:11,color:C.textMuted,fontStyle:"italic"}}>{a.en}</div>
+        </div>))}
+    </div>
+  </div>);}
+function Family({checked,toggle,habits}){
+  const fh=habits.filter(h=>h.active&&h.cat==="family");
+  const done=fh.filter(h=>checked[h.id]).length;
+  return(<div>
+    <div style={{background:"linear-gradient(135deg,#180A12,#09091A)",border:`1px solid ${C.rose}`,borderRadius:14,padding:20,marginBottom:16}}>
+      <div style={{fontSize:9,color:C.rose,fontWeight:700,letterSpacing:"0.15em",marginBottom:6}}>FAMILY — YOUR ANCHOR</div>
+      <div style={{fontSize:16,fontWeight:900,color:C.text,fontFamily:"Georgia,serif",marginBottom:8}}>Wife · Child 1 · Child 2 coming late 2026</div>
+      <div style={{fontSize:12,color:"#A0A0C0",lineHeight:1.8}}>Your wife is flexible and follows your lead — which means the family direction is yours to set. She deserves intention, not just presence. Your children will not remember how busy you were. They will remember how you made them feel.</div>
+    </div>
+    <div style={{marginBottom:20}}>
+      <div style={{fontSize:10,fontWeight:700,color:C.rose,letterSpacing:"0.12em",marginBottom:10}}>FAMILY HABITS — {done}/{fh.length} today</div>
+      <div style={{display:"flex",flexDirection:"column",gap:6}}>
+        {fh.map(h=>{const isDone=!!checked[h.id];return(<div key={h.id} onClick={()=>toggle(h.id)} style={{display:"flex",alignItems:"center",gap:10,background:isDone?`${C.rose}0A`:C.card,border:`1px solid ${isDone?C.rose+"40":C.border}`,borderRadius:9,padding:"9px 12px",cursor:"pointer",transition:"all 0.15s"}}>
+          <Chk done={isDone} color={C.rose} onToggle={()=>toggle(h.id)} size={18}/>
+          <span style={{flex:1,fontSize:12,color:isDone?C.textDim:C.text,textDecoration:isDone?"line-through":"none"}}>{h.label}</span>
+          <span style={{fontSize:10,color:C.rose,fontWeight:700}}>+{h.pts}</span>
+        </div>);})}
+      </div>
+    </div>
+    <div style={{marginBottom:20}}>
+      <div style={{fontSize:10,fontWeight:700,color:C.textMuted,letterSpacing:"0.12em",marginBottom:10}}>FAMILY RITUALS — NON-NEGOTIABLE</div>
+      <div style={{display:"grid",gridTemplateColumns:"1fr 1fr",gap:8}}>
+        {[{i:"🌅",t:"Morning",items:["Greet wife before picking up phone","Kiss child good morning","5 min check-in on the day"]},{i:"🍽️",t:"Meals",items:["One shared meal without screens","One genuine question to wife","Full attention when child talks"]},{i:"🌙",t:"Evening",items:["30 min undivided wife time","Bedtime story/Quran with child","Express one specific gratitude"]},{i:"📅",t:"Weekly",items:["One real date (walk counts)","Call Egypt or KSA family","One family outing or activity"]}].map(r=>(
+          <div key={r.t} style={{background:C.card,border:`1px solid ${C.border}`,borderRadius:10,padding:12}}>
+            <div style={{display:"flex",gap:6,alignItems:"center",marginBottom:8}}><span style={{fontSize:16}}>{r.i}</span><span style={{fontSize:12,fontWeight:700,color:C.rose}}>{r.t}</span></div>
+            {r.items.map((item,i)=><div key={i} style={{fontSize:11,color:C.textDim,lineHeight:1.6,marginBottom:3,paddingLeft:8,borderLeft:`2px solid ${C.rose}30`}}>{item}</div>)}
+          </div>))}
+      </div>
+    </div>
+    <div style={{background:`${C.gold}08`,border:`1px solid ${C.gold}30`,borderRadius:12,padding:14}}>
+      <div style={{fontSize:10,fontWeight:700,color:C.gold,letterSpacing:"0.12em",marginBottom:10}}>🍼 BABY #2 PREP — arriving late 2026</div>
+      {["Hospital bag checklist reviewed","Baby space prepared at home","Prenatal appointments tracked","Name shortlist discussed","Elternzeit Phase 2 paperwork confirmed","Financial plan for 2 children discussed","Emergency contact list ready"].map((item,i)=>(
+        <div key={i} style={{display:"flex",gap:10,background:C.card,border:`1px solid ${C.border}`,borderRadius:7,padding:"7px 12px",marginBottom:5,alignItems:"center"}}>
+          <div style={{width:14,height:14,borderRadius:4,border:`2px solid ${C.gold}40`,flexShrink:0}}/>
+          <span style={{fontSize:11,color:C.textDim}}>{item}</span>
+        </div>))}
+    </div>
+  </div>);}
+function Finance({fin,setFin}){
+  const rc=fin.runway_months>=12?C.green:fin.runway_months>=6?C.gold:C.red;
+  const mwa=fin.monthly_burn>0?Math.round((fin.savings+fin.aviv_expected)/fin.monthly_burn):0;
+  const FF=({label,field,prefix=""})=>(<div style={{background:C.card,border:`1px solid ${C.border}`,borderRadius:9,padding:"10px 14px"}}>
+    <div style={{fontSize:9,color:C.textMuted,letterSpacing:"0.1em",marginBottom:4}}>{label}</div>
+    <div style={{display:"flex",alignItems:"center",gap:4}}>{prefix&&<span style={{fontSize:14,color:C.textDim,fontWeight:700}}>{prefix}</span>}
+      <input type="number" value={fin[field]} onChange={e=>setFin(p=>({...p,[field]:Number(e.target.value)}))} style={{flex:1,background:"transparent",border:"none",color:C.text,fontSize:20,fontWeight:900,fontFamily:"Georgia,serif",outline:"none",minWidth:0}}/>
+    </div>
+  </div>);
+  return(<div>
+    <div style={{background:`${rc}0A`,border:`1px solid ${rc}`,borderRadius:14,padding:18,marginBottom:16}}>
+      <div style={{fontSize:9,color:rc,fontWeight:700,letterSpacing:"0.15em",marginBottom:4}}>FINANCIAL RUNWAY</div>
+      <div style={{fontSize:36,fontWeight:900,color:rc,fontFamily:"Georgia,serif"}}>{fin.runway_months} months</div>
+      <div style={{fontSize:11,color:C.textDim,marginTop:4}}>With AVIV: <span style={{color:rc,fontWeight:700}}>{mwa} months</span> · Burn: €{fin.monthly_burn.toLocaleString()}/mo</div>
+      <div style={{marginTop:12,height:5,background:C.border,borderRadius:3,overflow:"hidden"}}><div style={{height:"100%",width:`${Math.min((fin.runway_months/24)*100,100)}%`,background:rc,borderRadius:3}}/></div>
+      <div style={{display:"flex",justifyContent:"space-between",marginTop:4}}>
+        <span style={{fontSize:9,color:C.textMuted}}>0</span><span style={{fontSize:9,color:C.gold}}>12mo ✓</span><span style={{fontSize:9,color:C.green}}>24mo ✓✓</span>
+      </div>
+    </div>
+    <div style={{display:"grid",gridTemplateColumns:"1fr 1fr",gap:8,marginBottom:16}}>
+      <FF label="SAVINGS (€)" field="savings" prefix="€"/>
+      <FF label="MONTHLY BURN (€)" field="monthly_burn" prefix="€"/>
+      <FF label="AVIV EXPECTED (€)" field="aviv_expected" prefix="€"/>
+      <FF label="RUNWAY (months)" field="runway_months"/>
+      <FF label="BASEERA MRR (€)" field="baseera_mrr" prefix="€"/>
+      <FF label="KSA TARGET (€/mo)" field="ksa_target" prefix="€"/>
+    </div>
+    <div style={{background:C.surface,border:`1px solid ${C.border}`,borderRadius:12,padding:14,marginBottom:14}}>
+      <div style={{fontSize:10,fontWeight:700,color:C.textMuted,letterSpacing:"0.12em",marginBottom:10}}>SCENARIO PROJECTIONS</div>
+      {[{l:"Current (no new income)",v:`${fin.runway_months} mo`,c:C.orange},{l:"AVIV settled + savings",v:`${mwa} mo`,c:C.gold},{l:"KSA move (€"+fin.ksa_target+"/mo)",v:"Indefinite",c:C.green},{l:"Baseera MRR",v:fin.baseera_mrr>500?"Extending runway":"Not material yet",c:fin.baseera_mrr>500?C.green:C.textDim}].map((s,i)=>(
+        <div key={i} style={{display:"flex",justifyContent:"space-between",background:C.card,borderRadius:8,padding:"8px 12px",marginBottom:5}}>
+          <span style={{fontSize:12,color:C.textDim}}>{s.l}</span>
+          <span style={{fontSize:13,fontWeight:800,color:s.c,fontFamily:"Georgia,serif"}}>{s.v}</span>
+        </div>))}
+    </div>
+    <div style={{background:`${C.orange}08`,border:`1px solid ${C.orange}30`,borderRadius:12,padding:14,marginBottom:14}}>
+      <div style={{fontSize:10,fontWeight:700,color:C.orange,letterSpacing:"0.1em",marginBottom:10}}>FINANCIAL RULES</div>
+      {["Never let runway drop below 4 months without an active income plan","AVIV settlement is capital — not spending money. Foundation only.","Baseera €500 MRR = first validation gate before further investment","KSA move minimum: €6,500+/mo — below that, not worth the disruption","Always maintain €20k emergency fund regardless of other moves"].map((r,i)=>(
+        <div key={i} style={{display:"flex",gap:8,marginBottom:6}}>
+          <span style={{color:C.orange,fontWeight:900,flexShrink:0}}>{i+1}.</span>
+          <span style={{fontSize:11,color:C.textDim,lineHeight:1.6}}>{r}</span>
+        </div>))}
+    </div>
+    <div style={{fontSize:9,color:C.textMuted,letterSpacing:"0.1em",marginBottom:6}}>MONTHLY NOTES</div>
+    <textarea value={fin.notes||""} onChange={e=>setFin(p=>({...p,notes:e.target.value}))} rows={3} placeholder="Record financial decisions, AVIV updates, income changes..."
+      style={{width:"100%",background:C.card,border:`1px solid ${C.border}`,borderRadius:9,padding:"10px 14px",color:C.text,fontSize:12,outline:"none",resize:"vertical",boxSizing:"border-box"}}/>
+  </div>);}
+function Journey({journal,setJournal,initiatives}){
+  const [showForm,setShowForm]=useState(false);
+  const [filter,setFilter]=useState("all");
+  const [form,setForm]=useState({type:"decision",date:"",title:"",body:"",initiative:"",tags:""});
+  const TYPES=[{id:"decision",l:"Decision",i:"⚖️",c:C.gold},{id:"milestone",l:"Milestone",i:"🏆",c:C.green},{id:"reflection",l:"Reflection",i:"💭",c:C.blue},{id:"challenge",l:"Challenge",i:"⚡",c:C.red},{id:"gratitude",l:"Gratitude",i:"🙏",c:C.rose},{id:"learning",l:"Learning",i:"📚",c:C.purple}];
+  const save=()=>{if(!form.title.trim())return;setJournal(p=>[{...form,id:"j"+Date.now(),date:form.date||localDateStr()},...p]);setForm({type:"decision",date:"",title:"",body:"",initiative:"",tags:""});setShowForm(false);};
+  const del=(id)=>setJournal(p=>p.filter(e=>e.id!==id));
+  const visible=filter==="all"?journal:journal.filter(e=>e.type===filter);
+  return(<div>
+    <div style={{display:"flex",justifyContent:"space-between",alignItems:"center",marginBottom:16}}>
+      <div><div style={{fontSize:18,fontWeight:900,color:C.text,fontFamily:"Georgia,serif"}}>Journey Log</div>
+      <div style={{fontSize:11,color:C.textDim,marginTop:2}}>{journal.length} entries · your story, documented</div></div>
+      <Btn onClick={()=>setShowForm(true)}>+ Entry</Btn>
+    </div>
+    <div style={{display:"flex",gap:5,marginBottom:14,flexWrap:"wrap"}}>
+      <button onClick={()=>setFilter("all")} style={{background:filter==="all"?C.gold:C.card,border:`1px solid ${filter==="all"?C.gold:C.border}`,borderRadius:6,padding:"4px 10px",color:filter==="all"?"#000":C.textDim,fontSize:11,fontWeight:700,cursor:"pointer"}}>All</button>
+      {TYPES.map(t=><button key={t.id} onClick={()=>setFilter(t.id)} style={{background:filter===t.id?`${t.c}20`:C.card,border:`1px solid ${filter===t.id?t.c:C.border}`,borderRadius:6,padding:"4px 9px",color:filter===t.id?t.c:C.textDim,fontSize:11,fontWeight:700,cursor:"pointer"}}>{t.i} {t.l}</button>)}
+    </div>
+    {visible.length===0?(<div style={{background:C.card,border:`1px solid ${C.border}`,borderRadius:12,padding:32,textAlign:"center"}}>
+      <div style={{fontSize:28,marginBottom:8}}>📓</div>
+      <div style={{fontSize:12,color:C.textDim,lineHeight:1.7}}>No entries yet. Document your decisions, milestones, reflections. This becomes your life's record — more valuable every year.</div>
+    </div>):(
+      <div style={{display:"flex",flexDirection:"column",gap:10}}>
+        {visible.map(e=>{const t=TYPES.find(t=>t.id===e.type)||TYPES[0];const ini=initiatives.find(i=>i.id===e.initiative);return(
+          <div key={e.id} style={{background:C.surface,border:`1px solid ${t.c}25`,borderRadius:12,padding:16,borderLeft:`3px solid ${t.c}`}}>
+            <div style={{display:"flex",justifyContent:"space-between",alignItems:"flex-start",marginBottom:8}}>
+              <div style={{display:"flex",gap:5,flexWrap:"wrap",alignItems:"center"}}><Tag label={`${t.i} ${t.l}`} color={t.c}/>{ini&&<Tag label={ini.title} color={CATS[ini.cat]?.color||C.blue} size={9}/>}<span style={{fontSize:10,color:C.textMuted}}>{e.date}</span></div>
+              <button onClick={()=>del(e.id)} style={{background:"none",border:"none",color:C.textMuted,cursor:"pointer",fontSize:14}}>🗑</button>
+            </div>
+            <div style={{fontSize:14,fontWeight:700,color:C.text,fontFamily:"Georgia,serif",marginBottom:6}}>{e.title}</div>
+            {e.body&&<div style={{fontSize:12,color:C.textDim,lineHeight:1.7,whiteSpace:"pre-wrap"}}>{e.body}</div>}
+            {e.tags&&<div style={{marginTop:8,fontSize:10,color:t.c}}>{e.tags.split(",").map(t=>t.trim()).filter(Boolean).map(t=>`#${t}`).join(" ")}</div>}
+          </div>);})}
+      </div>)}
+    {showForm&&<Modal title="New Journey Entry" onClose={()=>setShowForm(false)}>
+      <div style={{display:"flex",flexDirection:"column",gap:10}}>
+        <Sel value={form.type} onChange={v=>setForm(p=>({...p,type:v}))} options={TYPES.map(t=>({v:t.id,l:`${t.i} ${t.l}`}))}/>
+        <Inp value={form.date} onChange={v=>setForm(p=>({...p,date:v}))} placeholder={`Date (blank = today ${localDateStr()})`}/>
+        <Inp value={form.title} onChange={v=>setForm(p=>({...p,title:v}))} placeholder="Title / headline..."/>
+        <textarea value={form.body} onChange={e=>setForm(p=>({...p,body:e.target.value}))} rows={4} placeholder="Write freely — decision, reasoning, alternatives, feelings, lessons..."
+          style={{width:"100%",background:C.card,border:`1px solid ${C.border}`,borderRadius:8,padding:"9px 12px",color:C.text,fontSize:12,outline:"none",resize:"vertical",boxSizing:"border-box"}}/>
+        <Sel value={form.initiative} onChange={v=>setForm(p=>({...p,initiative:v}))} options={[{v:"",l:"No specific initiative"},...initiatives.map(i=>({v:i.id,l:i.title}))]}/>
+        <Inp value={form.tags} onChange={v=>setForm(p=>({...p,tags:v}))} placeholder="Tags: thesis, baseera, family, deen... (comma-separated)"/>
+        <div style={{display:"flex",gap:8,justifyContent:"flex-end"}}><Btn onClick={()=>setShowForm(false)} outline>Cancel</Btn><Btn onClick={save}>Save Entry</Btn></div>
+      </div>
+    </Modal>}
+  </div>);}
+function App(){
+  const [tab,setTab]=useState("dashboard");
+  const [habits,setHabits]=useState(DEFAULT_HABITS);
+  const [checked,setChecked]=useState({});
+  const [weekChk,setWeekChk]=useState({});
+  const [initiatives,setInis]=useState(DEFAULT_INITIATIVES);
+  const [fin,setFin]=useState(DEFAULT_FIN);
+  const [journal,setJournal]=useState([]);
+  const [loaded,setLoaded]=useState(false);
+  useEffect(()=>{
+    Promise.all([stGet("h4",DEFAULT_HABITS),stGet(todayKey(),{}),stGet(weekKey(),{}),stGet("ini4",DEFAULT_INITIATIVES),stGet("fin4",DEFAULT_FIN),stGet("jrn4",[])]).then(([h,d,w,ini,f,j])=>{
+      setHabits(h);setChecked(d);setWeekChk(w);setInis(ini);setFin({...DEFAULT_FIN,...f});setJournal(j);setLoaded(true);
+    });
+  },[]);
+  useEffect(()=>{if(loaded)stSet("h4",habits);},[habits,loaded]);
+  useEffect(()=>{if(loaded)stSet(todayKey(),checked);},[checked,loaded]);
+  useEffect(()=>{if(loaded)stSet(weekKey(),weekChk);},[weekChk,loaded]);
+  useEffect(()=>{if(loaded)stSet("ini4",initiatives);},[initiatives,loaded]);
+  useEffect(()=>{if(loaded)stSet("fin4",fin);},[fin,loaded]);
+  useEffect(()=>{if(loaded)stSet("jrn4",journal);},[journal,loaded]);
+  const toggle=useCallback((id)=>{setChecked(c=>({...c,[id]:!c[id]}));setWeekChk(w=>({...w,[id]:!w[id]}));},[]);
+  const toggleWeek=useCallback((id)=>{setWeekChk(w=>({...w,[id]:!w[id]}));},[]);
+  const daily=habits.filter(h=>h.active&&h.freq==="daily");
+  const dayPct=daily.length?Math.round(daily.filter(h=>checked[h.id]).length/daily.length*100):0;
+  const dc=dayPct>=80?C.green:dayPct>=50?C.gold:C.red;
+  const prayers=["fajr","dhuhr","asr","maghrib","isha"];
+  const CONTENT={
+    dashboard:<Dashboard checked={checked} weekChk={weekChk} habits={habits} initiatives={initiatives} fin={fin} journal={journal} setTab={setTab}/>,
+    today:<Today checked={checked} toggle={toggle} habits={habits} setHabits={setHabits}/>,
+    week:<Week weekChk={weekChk} toggleWeek={toggleWeek} habits={habits} checked={checked}/>,
+    strategy:<Strategy initiatives={initiatives} setInitiatives={setInis} habits={habits} checked={checked} weekChk={weekChk}/>,
+    deen:<Deen checked={checked} toggle={toggle} habits={habits}/>,
+    family:<Family checked={checked} toggle={toggle} habits={habits}/>,
+    finance:<Finance fin={fin} setFin={setFin}/>,
+    journey:<Journey journal={journal} setJournal={setJournal} initiatives={initiatives}/>,
+  };
+  if(!loaded)return(<div style={{minHeight:"100vh",background:C.bg,display:"flex",alignItems:"center",justifyContent:"center"}}><div style={{fontSize:14,color:C.gold,fontFamily:"Georgia,serif"}}>Loading your Life OS...</div></div>);
+  return(<div style={{minHeight:"100vh",background:C.bg,color:C.text,fontFamily:"'SF Pro Display',-apple-system,BlinkMacSystemFont,sans-serif",maxWidth:820,margin:"0 auto",paddingBottom:80}}>
+    <div style={{position:"sticky",top:0,zIndex:50,background:C.bg,borderBottom:`1px solid ${C.border}`,padding:"12px 16px"}}>
+      <div style={{display:"flex",justifyContent:"space-between",alignItems:"center"}}>
+        <div>
+          <div style={{fontSize:9,color:C.gold,fontWeight:700,letterSpacing:"0.18em"}}>FATHALLAH · LIFE OS · v3</div>
+          <div style={{fontSize:15,fontWeight:900,color:C.text,fontFamily:"Georgia,serif",lineHeight:1.2}}>{MAIN_TABS.find(t=>t.id===tab)?.icon} {MAIN_TABS.find(t=>t.id===tab)?.label}</div>
+        </div>
+        <div style={{display:"flex",gap:8,alignItems:"center"}}>
+          <div style={{display:"flex",gap:3}}>{prayers.map(p=><div key={p} style={{width:7,height:7,borderRadius:"50%",background:checked[p]?C.gold:C.border,transition:"background 0.3s"}}/>)}</div>
+          <div style={{background:`${dc}15`,border:`1px solid ${dc}`,borderRadius:8,padding:"4px 10px"}}><span style={{fontSize:13,fontWeight:900,color:dc,fontFamily:"Georgia,serif"}}>{dayPct}%</span></div>
+        </div>
+      </div>
+    </div>
+    <div style={{padding:"18px 16px"}}>{CONTENT[tab]}</div>
+    <div style={{position:"fixed",bottom:0,left:"50%",transform:"translateX(-50%)",width:"100%",maxWidth:820,background:C.surface,borderTop:`1px solid ${C.border}`,padding:"6px 6px",zIndex:50}}>
+      <div style={{display:"grid",gridTemplateColumns:"repeat(8,1fr)",gap:2}}>
+        {MAIN_TABS.map(t=>{const a=tab===t.id;return(
+          <button key={t.id} onClick={()=>setTab(t.id)} style={{background:a?`${C.gold}15`:"transparent",border:`1px solid ${a?C.gold+"50":"transparent"}`,borderRadius:8,padding:"7px 3px",cursor:"pointer",textAlign:"center",transition:"all 0.15s"}}>
+            <div style={{fontSize:15}}>{t.icon}</div>
+            <div style={{fontSize:8,color:a?C.gold:C.textMuted,fontWeight:a?700:500,marginTop:2}}>{t.label}</div>
+          </button>);})}
+      </div>
+    </div>
+  </div>);}
+    const root = ReactDOM.createRoot(document.getElementById('root'));
+    root.render(<App/>);
+  </script>
+</body>
+</html>
